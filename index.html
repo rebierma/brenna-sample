@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workout-to-Meal Matcher</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background: #000B26;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #FFFBF5;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            border: 3px solid #402924;
+        }
+
+        h1 {
+            color: #402924;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #402924;
+            margin-bottom: 40px;
+            font-size: 1.05em;
+            font-style: italic;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #402924;
+            font-weight: 600;
+            font-size: 1.05em;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #CBE290;
+            border-radius: 10px;
+            font-size: 1em;
+            font-family: 'Georgia', 'Times New Roman', serif;
+            transition: border-color 0.3s;
+            background: white;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #8CA7EB;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: #402924;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: 600;
+            font-family: 'Georgia', 'Times New Roman', serif;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(64, 41, 36, 0.4);
+            background: #000B26;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #402924;
+            font-size: 1.2em;
+        }
+
+        .spinner {
+            border: 4px solid #CBE290;
+            border-top: 4px solid #8CA7EB;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            margin-top: 40px;
+        }
+
+        .meal-card {
+            background: white;
+            border-left: 5px solid #402924;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            transition: transform 0.2s;
+            box-shadow: 0 2px 8px rgba(64, 41, 36, 0.1);
+        }
+
+        .meal-card:hover {
+            transform: translateX(5px);
+        }
+
+        .meal-title {
+            color: #402924;
+            font-size: 1.4em;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .meal-section {
+            margin-bottom: 15px;
+        }
+
+        .meal-section-title {
+            font-weight: 600;
+            color: #402924;
+            margin-bottom: 5px;
+        }
+
+        .macros {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin: 10px 0;
+        }
+
+        .macro-item {
+            background: #f8f6f2;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-weight: 600;
+            border: 1px solid #CBE290;
+        }
+
+        .protein { color: #8CA7EB; }
+        .carbs { color: #CBE290; }
+        .fats { color: #402924; }
+
+        .timing {
+            background: #f8f6f2;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 4px solid #8CA7EB;
+            margin: 15px 0;
+            font-weight: 500;
+            color: #402924;
+        }
+
+        .option {
+            margin: 10px 0;
+            padding: 10px;
+            background: #f8f6f2;
+            border-radius: 8px;
+            border: 1px solid #CBE290;
+        }
+
+        .error {
+            background: #fee;
+            border-left: 5px solid #402924;
+            padding: 20px;
+            border-radius: 10px;
+            color: #402924;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .macros {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Workout-to-Meal Matcher</h1>
+        <p class="subtitle">Get personalized post-workout meal recommendations based on NASM nutrition principles</p>
+
+        <form id="mealForm">
+            <div class="form-group">
+                <label for="workoutType">Workout Type</label>
+                <select id="workoutType" required>
+                    <option value="">Select workout type...</option>
+                    <option value="strength">Strength Training</option>
+                    <option value="hiit">HIIT/Cardio</option>
+                    <option value="endurance">Endurance Running/Cycling</option>
+                    <option value="mobility">Mobility/Recovery</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="duration">Workout Duration</label>
+                <select id="duration" required>
+                    <option value="">Select duration...</option>
+                    <option value="short">Under 30 minutes</option>
+                    <option value="medium">30-60 minutes</option>
+                    <option value="long">Over 60 minutes</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="goal">Nutrition Goal</label>
+                <select id="goal" required>
+                    <option value="">Select goal...</option>
+                    <option value="muscle">Muscle Gain</option>
+                    <option value="fat-loss">Fat Loss</option>
+                    <option value="performance">Performance/Maintenance</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="dietary">Dietary Preferences (Optional)</label>
+                <input type="text" id="dietary" placeholder="e.g., vegetarian, dairy-free, high-protein">
+            </div>
+
+            <button type="submit" id="submitBtn">Get Meal Suggestions</button>
+        </form>
+
+        <div id="loading" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            <p>Generating your personalized meals...</p>
+        </div>
+
+        <div id="results" class="results"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById('mealForm');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const submitBtn = document.getElementById('submitBtn');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const workoutType = document.getElementById('workoutType').value;
+            const duration = document.getElementById('duration').value;
+            const goal = document.getElementById('goal').value;
+            const dietary = document.getElementById('dietary').value;
+
+            // Show loading, hide previous results
+            loading.style.display = 'block';
+            results.innerHTML = '';
+            submitBtn.disabled = true;
+
+            try {
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-api-key': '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',
+                        'anthropic-version': '2023-06-01'
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 2000,
+                        messages: [{
+                            role: 'user',
+                            content: `You are a NASM-certified nutrition coach creating post-workout meal recommendations.
+
+Workout Details:
+- Type: ${workoutType}
+- Duration: ${duration}
+- Goal: ${goal}
+${dietary ? `- Dietary Preferences: ${dietary}` : ''}
+
+Provide exactly 3-4 specific, practical post-workout meal suggestions. For each meal, format as follows:
+
+MEAL NAME
+Description: [Brief description of the meal]
+Macros: Protein [X]g | Carbs [X]g | Fat [X]g
+Timing: [When to eat this - be specific about timing window]
+Quick Option: [Something they can grab/make in under 5 minutes]
+Full Meal Option: [If they have 15-20 minutes to cook]
+
+Important guidelines:
+- Protein timing is most critical after strength training (aim 20-40g)
+- Carb replenishment matters more after HIIT/endurance
+- Recovery workouts need less overall volume
+- Adjust portions based on workout duration
+- Account for dietary restrictions
+- Keep recommendations realistic and accessible
+- Be specific with macro numbers
+
+Format each meal clearly with the exact structure above.`
+                        }]
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error?.message || 'Failed to generate meals');
+                }
+
+                const mealsText = data.content[0].text;
+                displayMeals(mealsText);
+
+            } catch (error) {
+                results.innerHTML = `
+                    <div class="error">
+                        <strong>Error:</strong> ${error.message}
+                        <br><br>
+                        Please make sure you've added your API key to the code.
+                    </div>
+                `;
+            } finally {
+                loading.style.display = 'none';
+                submitBtn.disabled = false;
+            }
+        });
+
+        function displayMeals(text) {
+            // Split by double newlines to separate meals
+            const meals = text.split('\n\n').filter(section => section.trim());
+            
+            let html = '<h2 style="color: #667eea; margin-bottom: 20px;">Your Personalized Meal Recommendations</h2>';
+            
+            let currentMeal = {};
+            
+            meals.forEach(section => {
+                const lines = section.split('\n').filter(line => line.trim());
+                
+                lines.forEach(line => {
+                    line = line.trim();
+                    
+                    if (!line.includes(':') && line.length > 5 && !currentMeal.title) {
+                        // This is likely a meal title
+                        if (Object.keys(currentMeal).length > 0) {
+                            html += createMealCard(currentMeal);
+                            currentMeal = {};
+                        }
+                        currentMeal.title = line;
+                    } else if (line.toLowerCase().startsWith('description:')) {
+                        currentMeal.description = line.substring(line.indexOf(':') + 1).trim();
+                    } else if (line.toLowerCase().includes('macro')) {
+                        currentMeal.macros = line.substring(line.indexOf(':') + 1).trim();
+                    } else if (line.toLowerCase().startsWith('timing:')) {
+                        currentMeal.timing = line.substring(line.indexOf(':') + 1).trim();
+                    } else if (line.toLowerCase().startsWith('quick option:')) {
+                        currentMeal.quickOption = line.substring(line.indexOf(':') + 1).trim();
+                    } else if (line.toLowerCase().startsWith('full meal option:')) {
+                        currentMeal.fullOption = line.substring(line.indexOf(':') + 1).trim();
+                    }
+                });
+            });
+            
+            // Add the last meal
+            if (Object.keys(currentMeal).length > 0) {
+                html += createMealCard(currentMeal);
+            }
+            
+            results.innerHTML = html;
+        }
+
+        function createMealCard(meal) {
+            return `
+                <div class="meal-card">
+                    <div class="meal-title">${meal.title || 'Meal Suggestion'}</div>
+                    
+                    ${meal.description ? `
+                        <div class="meal-section">
+                            <div class="meal-section-title">Description</div>
+                            <p>${meal.description}</p>
+                        </div>
+                    ` : ''}
+                    
+                    ${meal.macros ? `
+                        <div class="meal-section">
+                            <div class="meal-section-title">Macros</div>
+                            <div class="macros">
+                                ${parseMacros(meal.macros)}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    ${meal.timing ? `
+                        <div class="timing">
+                            ⏰ <strong>Timing:</strong> ${meal.timing}
+                        </div>
+                    ` : ''}
+                    
+                    ${meal.quickOption ? `
+                        <div class="meal-section">
+                            <div class="meal-section-title">🏃 Quick Option (Under 5 min)</div>
+                            <div class="option">${meal.quickOption}</div>
+                        </div>
+                    ` : ''}
+                    
+                    ${meal.fullOption ? `
+                        <div class="meal-section">
+                            <div class="meal-section-title">👨‍🍳 Full Meal Option (15-20 min)</div>
+                            <div class="option">${meal.fullOption}</div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function parseMacros(macrosText) {
+            let html = '';
+            
+            // Look for protein
+            const proteinMatch = macrosText.match(/protein[:\s]+(\d+)/i);
+            if (proteinMatch) {
+                html += `<div class="macro-item protein">🥩 Protein: ${proteinMatch[1]}g</div>`;
+            }
+            
+            // Look for carbs
+            const carbsMatch = macrosText.match(/carbs?[:\s]+(\d+)/i);
+            if (carbsMatch) {
+                html += `<div class="macro-item carbs">🍞 Carbs: ${carbsMatch[1]}g</div>`;
+            }
+            
+            // Look for fats
+            const fatsMatch = macrosText.match(/fats?[:\s]+(\d+)/i);
+            if (fatsMatch) {
+                html += `<div class="macro-item fats">🥑 Fat: ${fatsMatch[1]}g</div>`;
+            }
+            
+            // If no specific matches, just display the text
+            if (!html) {
+                html = `<div class="macro-item">${macrosText}</div>`;
+            }
+            
+            return html;
+        }
+    </script>
+</body>
+</html>
